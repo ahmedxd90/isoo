@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "833123993726",
+    "firebase_url": "https://escobar-2f1a1-default-rtdb.firebaseio.com",
+    "project_id": "escobar-2f1a1",
+    "storage_bucket": "escobar-2f1a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:833123993726:android:68fb1c0482c0bfb2d2302f",
+        "android_client_info": {
+          "package_name": "co.sakilive2"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDa6qmQ4_ml7H7tdxEsJ_oVM6l5llZJrVs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

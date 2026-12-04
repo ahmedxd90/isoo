@@ -18,19 +18,20 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# Android Studio / VS Code
-# The .vscode folder contains launch configuration and tasks you may wish to include.
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
 #.vscode/
 
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
 /build/
-/coverage/
 
 # Symbolication related
 app.*.symbols
@@ -38,23 +39,13 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android build artifacts and signing secrets
+# Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
 /android/app/release
-/android/key.properties
-/android/*.jks
-/saki-upload-key.jks
-*.apk
-*.aab
+/android/app/.cxx
+/ios/build
+android/build
 
-# Widget Preview related
-.widget_preview/
-
-android/key.properties
-android/saki-upload-key.jks
-
-# Release signing (never commit)
-android/app/*.jks
-android/app/*.keystore
-android/local.properties
+# Local/export archives are kept outside GitHub because GitHub limits individual files to 100 MB
+backend/*.zip
