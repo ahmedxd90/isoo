@@ -63,8 +63,9 @@ class ApiService {
     Loggers.info("header: $header");
     Loggers.info("Parameters: ${params.isEmpty ? "Empty" : params}");
     try {
-      final response =
-          await client.post(Uri.parse(url), headers: header, body: params);
+      final response = await client
+          .post(Uri.parse(url), headers: header, body: params)
+          .timeout(const Duration(seconds: 15));
       Loggers.success(response.statusCode);
       if (cancelToken?.isCancelled ?? false) {
         if (kDebugMode) {
@@ -90,7 +91,8 @@ class ApiService {
           onError?.call();
         }
 
-        var prettyString = const JsonEncoder.withIndent('  ').convert(decodedResponse);
+        var prettyString =
+            const JsonEncoder.withIndent('  ').convert(decodedResponse);
         Loggers.info(prettyString);
 
         // Use the provided `fromJson` function to parse the response
@@ -104,7 +106,7 @@ class ApiService {
         Loggers.error('Unauthorized Error 401: ${response.statusCode}');
         DebounceAction.shared.call(() {
           Get.offAll(
-            () => const SessionExpiredScreen(type: SessionType.unauthorized));
+              () => const SessionExpiredScreen(type: SessionType.unauthorized));
         });
         throw Exception("Unauthorized Error: ${response.statusCode}");
       } else if (response.statusCode == 404) {
@@ -118,6 +120,11 @@ class ApiService {
         throw Exception(
             "HTTP Error: ${response.statusCode} - ${response.reasonPhrase}");
       }
+    } on TimeoutException {
+      Loggers.error('Request timed out after 15 seconds: $url');
+      throw Exception('The server did not respond in time');
+    } on SocketException {
+      throw Exception('Could not connect to the server');
     } on HttpException {
       throw Exception('Could not connect to the server');
     } on FormatException catch (e) {

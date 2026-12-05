@@ -4,6 +4,7 @@ import 'package:shortzz/common/manager/internet_connection_manager.dart';
 import 'package:shortzz/common/widget/text_button_custom.dart';
 import 'package:shortzz/common/widget/theme_blur_bg.dart';
 import 'package:shortzz/languages/languages_keys.dart';
+import 'package:shortzz/screen/splash_screen/splash_screen.dart';
 import 'package:shortzz/utilities/asset_res.dart';
 import 'package:shortzz/utilities/text_style_custom.dart';
 import 'package:shortzz/utilities/theme_res.dart';
@@ -54,7 +55,7 @@ class NoInternetSheet extends StatelessWidget {
                               .checkInternetConnection()
                               .then((value) {
                             if (value) {
-                              Get.back();
+                              Get.offAll(() => const SplashScreen());
                             }
                           });
                         },

@@ -29,7 +29,7 @@ class SplashScreenController extends BaseController {
   void onReady() {
     super.onReady();
 
-    Future.wait([fetchSettings()]);
+    fetchSettings();
 
     _subscription = NetworkHelper().onConnectionChange.listen((status) {
       isOnline = status;
@@ -48,52 +48,73 @@ class SplashScreenController extends BaseController {
   }
 
   Future<void> fetchSettings() async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    bool showNavigate = await CommonService.instance.fetchGlobalSettings();
-    if (showNavigate) {
-      final translations = Get.find<DynamicTranslations>();
-      var setting = SessionManager.instance.getSettings();
-      var languages = setting?.languages ?? [];
-      List<Language> downloadLanguages = languages.where((element) => element.status == 1).toList();
-      if (downloadLanguages.isEmpty) {
-        showSnackBar(AppRes.languageAdd, second: 5);
-        return;
-      }
+    try {
+      await Future.delayed(const Duration(milliseconds: 1000));
+      bool showNavigate = await CommonService.instance
+          .fetchGlobalSettings()
+          .timeout(const Duration(seconds: 20));
+      if (showNavigate) {
+        final translations = Get.find<DynamicTranslations>();
+        var setting = SessionManager.instance.getSettings();
+        var languages = setting?.languages ?? [];
+        List<Language> downloadLanguages =
+            languages.where((element) => element.status == 1).toList();
+        if (downloadLanguages.isEmpty) {
+          showSnackBar(AppRes.languageAdd, second: 5);
+          return;
+        }
 
-      var downloadedFiles = await downloadAndParseLanguages(downloadLanguages);
+        var downloadedFiles =
+            await downloadAndParseLanguages(downloadLanguages);
 
-      translations.addTranslations(downloadedFiles);
+        translations.addTranslations(downloadedFiles);
 
-      var defaultLang = languages.firstWhereOrNull((element) => element.isDefault == 1);
+        var defaultLang =
+            languages.firstWhereOrNull((element) => element.isDefault == 1);
 
-      if (defaultLang != null) {
-        SessionManager.instance.setFallbackLang(defaultLang.code ?? 'en');
-      }
+        if (defaultLang != null) {
+          SessionManager.instance.setFallbackLang(defaultLang.code ?? 'en');
+        }
 
-      RestartWidget.restartApp(Get.context!);
-      if (SessionManager.instance.isLogin()) {
-        UserService.instance.fetchUserDetails(userId: SessionManager.instance.getUserID()).then((value) {
-          if (value != null) {
-            Get.off(() => DashboardScreen(myUser: value));
+        RestartWidget.restartApp(Get.context!);
+        if (SessionManager.instance.isLogin()) {
+          UserService.instance
+              .fetchUserDetails(userId: SessionManager.instance.getUserID())
+              .then((value) {
+            if (value != null) {
+              Get.off(() => DashboardScreen(myUser: value));
+            } else {
+              Get.off(() => const LoginScreen());
+            }
+          });
+        } else {
+          bool isLanguageSelect = SessionManager.instance
+              .getBool(SessionKeys.isLanguageScreenSelect);
+          bool onBoardingShow = SessionManager.instance
+              .getBool(SessionKeys.isOnBoardingScreenSelect);
+          if (isLanguageSelect == false) {
+            Get.off(() => const SelectLanguageScreen(
+                languageNavigationType: LanguageNavigationType.fromStart));
+          } else if (onBoardingShow == false &&
+              (setting?.onBoarding ?? []).isNotEmpty) {
+            Get.off(() => const OnBoardingScreen());
           } else {
             Get.off(() => const LoginScreen());
           }
-        });
-      } else {
-        bool isLanguageSelect = SessionManager.instance.getBool(SessionKeys.isLanguageScreenSelect);
-        bool onBoardingShow = SessionManager.instance.getBool(SessionKeys.isOnBoardingScreenSelect);
-        if (isLanguageSelect == false) {
-          Get.off(() => const SelectLanguageScreen(languageNavigationType: LanguageNavigationType.fromStart));
-        } else if (onBoardingShow == false && (setting?.onBoarding ?? []).isNotEmpty) {
-          Get.off(() => const OnBoardingScreen());
-        } else {
-          Get.off(() => const LoginScreen());
         }
+      } else {
+        throw Exception('The API returned empty settings');
+      }
+    } catch (e, st) {
+      Loggers.error('Startup settings request failed: $e\n$st');
+      if (Get.currentRoute != '/NoInternetSheet') {
+        Get.offAll(() => const NoInternetSheet());
       }
     }
   }
 
-  Future<Map<String, Map<String, String>>> downloadAndParseLanguages(List<Language> languages) async {
+  Future<Map<String, Map<String, String>>> downloadAndParseLanguages(
+      List<Language> languages) async {
     const int maxConcurrentDownloads = 3; // Limit concurrent downloads
     final Set<Future<void>> activeDownloads = {}; // Track active downloads
     final languageData = <String, Map<String, String>>{};
@@ -110,7 +131,8 @@ class SplashScreenController extends BaseController {
           await Future.any(activeDownloads);
 
           // Remove completed tasks from the set
-          activeDownloads.removeWhere((task) => task == Future.any(activeDownloads));
+          activeDownloads
+              .removeWhere((task) => task == Future.any(activeDownloads));
         }
       }
     }
@@ -121,9 +143,11 @@ class SplashScreenController extends BaseController {
     return languageData;
   }
 
-  Future<void> downloadAndProcessLanguage(Language language, Map<String, Map<String, String>> languageData) async {
+  Future<void> downloadAndProcessLanguage(
+      Language language, Map<String, Map<String, String>> languageData) async {
     try {
-      final response = await http.get(Uri.parse(language.csvFile?.addBaseURL() ?? ''));
+      final response =
+          await http.get(Uri.parse(language.csvFile?.addBaseURL() ?? ''));
       if (response.statusCode == 200) {
         final csvContent = utf8.decode(response.bodyBytes);
         // Parse the CSV into a map
@@ -132,7 +156,8 @@ class SplashScreenController extends BaseController {
 
         Loggers.info('Downloaded and parsed: ${language.code}');
       } else {
-        Loggers.error('Failed to download ${language.code}: ${response.statusCode}');
+        Loggers.error(
+            'Failed to download ${language.code}: ${response.statusCode}');
       }
     } catch (e) {
       Loggers.error('Error downloading ${language.code}: $e');
